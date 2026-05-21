@@ -1,0 +1,43 @@
+# ── terteform / docker/squid/compose.yml ──────────────────────────────────────
+# Manages the Squid egress proxy and the shared container network.
+#
+# PURPOSE
+#   This file exists for ONE reason: controlling outbound network access from
+#   pi agent containers. It is NOT used to build or run the agent itself.
+#
+# TWO MODES
+#   Enforce (default/production)
+#     Only domains in whitelist.txt are reachable. All else is blocked.
+#     Start: make proxy-enforce   (or: make proxy-up)
+#
+#   Audit (discovery)
+#     All traffic is allowed through and logged. Use this to find out what
+#     domains a new tool or workflow needs, then add them to whitelist.txt.
+#     Start: make proxy-audit
+#     Read:  make proxy-domains
+#     Lock:  make proxy-enforce
+#
+# NETWORK
+#   The `restricted_net` network defined here is the shared bridge all pi
+#   agent containers attach to. It is created as a side-effect of proxy-up.
+#   Containers reach the internet only via the proxy; host.docker.internal
+#   is reachable directly (bypasses proxy — used for local LLM access).
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  egress-proxy:
+    image: ubuntu/squid:latest
+    container_name: terte_egress_proxy
+    volumes:
+      - ./squid.conf:/etc/squid/squid.conf:ro
+      - ./whitelist.txt:/etc/squid/whitelist.txt:ro
+    networks:
+      - restricted_net
+    restart: unless-stopped
+
+networks:
+  restricted_net:
+    external: true
+    name: terteform_restricted_net
+    # Network is created explicitly by `terte` or `make proxy-up`.
+    # Declaring it external here means compose uses it without trying to own it.

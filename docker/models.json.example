@@ -1,0 +1,33 @@
+{
+  "_comment": [
+    "NOTE: This file is superseded by the 'local-llm' Terteform plugin.",
+    "The plugin queries /v1/models live at container startup and injects the",
+    "provider config automatically — no manual editing needed.",
+    "See plugins/local-llm.yaml and docs/plugins.md.",
+    "",
+    "This file is kept as a reference for the expected models.json format.",
+    "Remove this _comment key if you use this file directly."
+  ],
+  "providers": {
+    "local-llm": {
+      "baseUrl": "http://host.docker.internal:8001/v1",
+      "api": "openai-completions",
+      "apiKey": "local",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false
+      },
+      "models": [
+        {
+          "id": "your-model-id-here",
+          "name": "local-llm",
+          "reasoning": false,
+          "input": ["text"],
+          "contextWindow": 32768,
+          "maxTokens": 4096,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        }
+      ]
+    }
+  }
+}

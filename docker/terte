@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# ── terteform / terte ─────────────────────────────────────────────────────────
+# Stand in any project folder and run `terte`.
+# Starts a fresh container for this project and drops you into pi.
+# The container is removed on exit — workspace and pi home are volumes,
+# so nothing is lost between sessions.
+#
+# First-time setup:  make setup   (from the terteform repo)
+# ─────────────────────────────────────────────────────────────────────────────
+set -euo pipefail
+
+# ── Load runtime config (auto-detect on first run) ────────────────────────────
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+RUNTIME_CONFIG="${SCRIPT_DIR}/.runtime"
+if [[ ! -f "${RUNTIME_CONFIG}" ]]; then
+  echo "⚙️   No runtime configured yet — running detection ..."
+  bash "${SCRIPT_DIR}/runtime-detect.sh"
+fi
+source "${RUNTIME_CONFIG}"
+
+IMAGE="terteform:latest"
+WORKSPACE="$(pwd)"
+DIR_BASENAME="$(basename "${WORKSPACE}")"
+
+# Home volume is named after the project dir — persists across container runs
+HOME_VOLUME="terte_home_${DIR_BASENAME}"
+
+# .env lives in the repo root (one level above docker/)
+ENV_FILE="${SCRIPT_DIR}/../.env"
+
+# ── Ensure the shared network exists ─────────────────────────────────────────
+if ! "${DOCKER}" network inspect terteform_restricted_net &>/dev/null; then
+  echo "🌐  Creating network 'terteform_restricted_net' ..."
+  "${DOCKER}" network create terteform_restricted_net
+fi
+
+# ── Ensure the egress proxy is running ───────────────────────────────────────
+if ! "${DOCKER}" ps --format '{{.Names}}' | grep -qx 'terte_egress_proxy'; then
+  echo "🔒  Egress proxy not running — starting it ..."
+  echo "    (run 'make proxy-audit' first if you need to discover egress domains)"
+  "${DOCKER}" compose -f "${SCRIPT_DIR}/squid/compose.yml" -p terteform up -d egress-proxy
+fi
+
+# ── Bind-mount global plugins dir if it exists on the host ───────────────────
+GLOBAL_PLUGINS_ARG=()
+if [[ -d "${HOME}/.terte/plugins" ]]; then
+  GLOBAL_PLUGINS_ARG=(--volume "${HOME}/.terte/plugins:/etc/terte/plugins/global:ro")
+fi
+
+# ── Run ───────────────────────────────────────────────────────────────────────
+"${DOCKER}" run --rm -it \
+  --name "terte_${DIR_BASENAME}" \
+  --user "$(id -u):$(id -g)" \
+  --volume "${WORKSPACE}:/workspace" \
+  --volume "${HOME_VOLUME}:/home/piuser" \
+  --env HOME=/home/piuser \
+  --env-file <(grep -v '^#' "${ENV_FILE}" 2>/dev/null | grep -v '^$' || true) \
+  --env TERTE_PROJECT="${DIR_BASENAME}" \
+  --network terteform_restricted_net \
+  --add-host host.docker.internal:host-gateway \
+  "${GLOBAL_PLUGINS_ARG[@]+${GLOBAL_PLUGINS_ARG[@]}}" \
+  "${IMAGE}" \
+  terte-init

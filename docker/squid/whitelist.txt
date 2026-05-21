@@ -1,0 +1,29 @@
+# ── orb-pi / squid/whitelist.txt ──────────────────────────────────────────────
+# One domain (or .suffix for wildcards) per line.
+# Squid matches subdomains automatically when the entry starts with a dot.
+# Edit this list to match your organisation's approved endpoints.
+
+# ── Anthropic ─────────────────────────────────────────────────────────────────
+.anthropic.com
+
+# ── OpenAI / Azure OpenAI ─────────────────────────────────────────────────────
+.openai.com
+.openai.azure.com
+
+# ── npm (needed when pi installs/updates packages) ───────────────────────────
+.npmjs.org
+.npmjs.com
+.npm.community
+
+# ── GitHub (source fetches, git operations) ──────────────────────────────────
+.github.com
+.githubusercontent.com
+.githubassets.com
+
+# ── OrbStack / Docker image pulls ────────────────────────────────────────────
+.docker.io
+.docker.com
+.ghcr.io
+
+# ── Add your org's internal endpoints below ──────────────────────────────────
+# mycompany.azure-api.net

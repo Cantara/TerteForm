@@ -1,0 +1,21 @@
+# ── secrets ───────────────────────────────────────────────────────────────────
+.env
+docker/models.json
+
+# ── runtime config (local to each machine, not committed) ────────────────────────
+docker/.runtime
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+.DS_Store
+
+# ── pi session data (local to each user) ──────────────────────────────────────
+.pi/sessions/
+.pi/settings.json
+
+# ── downloaded model weights (large, local only) ──────────────────────────────
+llm/models/
+llm-manager/models/
+
+# ── local model registry overrides (personal active models, never commit) ────
+llm-manager/models.local.conf
+.idea/
